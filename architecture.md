@@ -25,3 +25,7 @@ without touching layout code.
 User-supplied Pinterest photos downloaded to `client/public/images/photo1–4.jpg`:
 hero = photo1 (brown tote), Classic Tote = photo2, Daily Crossbody = photo4,
 Evening Clutch = photo3. Photo1 also reused in About collage.
+
+## Update — 2027-01-01
+- New sections in Home.tsx: craft detail strip (photo5–photo8) under hero, specs lists on product cards + order dialog, #reviews testimonials, #service delivery/returns/care + care guide. Nav extended. Footer adds Concept / Portfolio Showcase badge.
+- Assets: photo5 = two-tone brown bag in hand (Daily Crossbody + detail), photo6 = taupe pebbled tote in hand (Classic Tote + hero), photo7 = tan leather/zip close-up (detail + About), photo8 = burgundy interior close-up (detail + About). photo1 = Evening Clutch. Old photo2/photo3/photo4 retained on disk but no longer used on the page (brand text/watermarks).

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import {
   ArrowRight,
   Check,
+  ClipboardList,
   Gem,
   HandHeart,
   Instagram,
@@ -9,8 +10,13 @@ import {
   Menu,
   MessageCircle,
   Music2,
+  Quote,
+  RefreshCcw,
+  Ruler,
   ShoppingBag,
+  ShieldCheck,
   Sparkles,
+  Truck,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +41,7 @@ type Product = {
   image: string;
   alt: string;
   badge?: string;
+  specs: { label: string; value: string }[];
 };
 
 const PRODUCTS: Product[] = [
@@ -42,30 +49,94 @@ const PRODUCTS: Product[] = [
     id: "classic-tote",
     name: "The Classic Tote",
     tagline: "For workdays & weekends",
-    description: "Spacious enough for work, stylish enough for the weekend.",
+    description:
+      "Spacious enough for work, stylish enough for the weekend. Structured panels keep their shape, and the top zip keeps everything safely inside.",
     price: 85,
-    image: "/images/photo2.jpg",
-    alt: "The Classic Tote — cream and sage structured handbag with shoulder strap",
+    image: "/images/photo6.jpg",
+    alt: "The Classic Tote — taupe pebbled-leather structured handbag with gold-tone buckle, held in hand",
     badge: "Best Seller",
+    specs: [
+      { label: "Size", value: '35 × 27 × 13 cm (13.8" × 10.6" × 5.1")' },
+      { label: "Interior", value: "Main compartment, zip pocket & slip pockets" },
+      { label: "Closure & strap", value: "Top zip · twin top handles + detachable shoulder strap" },
+      { label: "Leather", value: "Full-grain, pebbled finish" },
+    ],
   },
   {
     id: "daily-crossbody",
     name: "The Daily Crossbody",
     tagline: "Effortless, on the go",
-    description: "Lightweight genuine leather for effortless on-the-go elegance.",
+    description:
+      "Lightweight genuine leather for effortless on-the-go elegance. Soft structure, an easy flap closure, and a strap you can adjust to your day.",
     price: 55,
-    image: "/images/photo4.jpg",
-    alt: "The Daily Crossbody — soft lilac and cream bag with floral charm",
+    image: "/images/photo5.jpg",
+    alt: "The Daily Crossbody — two-tone brown leather bag with gold clasp, held by its top handle",
+    specs: [
+      { label: "Size", value: '26 × 20 × 9 cm (10.2" × 7.9" × 3.5")' },
+      { label: "Interior", value: "Flap compartment with inner zip pocket" },
+      { label: "Closure & strap", value: "Flap with gold clasp · adjustable crossbody strap" },
+      { label: "Leather", value: "Genuine smooth leather with suede-look panel" },
+    ],
   },
   {
     id: "evening-clutch",
     name: "The Evening Clutch",
     tagline: "The finishing touch",
-    description: "Minimalist design that completes any outfit.",
+    description:
+      "Minimalist design that completes any outfit. Clean lines, a secure clasp, and just enough room for the evening essentials.",
     price: 45,
-    image: "/images/photo3.jpg",
-    alt: "The Evening Clutch — white and grey elegant bag with heart charm",
+    image: "/images/photo1.jpg",
+    alt: "The Evening Clutch — warm brown structured handbag with gold hardware in soft sunlight",
+    specs: [
+      { label: "Size", value: '24 × 16 × 8 cm (9.4" × 6.3" × 3.1")' },
+      { label: "Interior", value: "Single compartment with small zip pocket" },
+      { label: "Closure & strap", value: "Secure clasp · short handle + detachable shoulder strap" },
+      { label: "Leather", value: "Genuine leather, smooth finish" },
+    ],
   },
+];
+
+const TESTIMONIALS = [
+  {
+    quote: "I carry the Tote to work every day. It fits my laptop and still looks neat — the leather already feels like mine.",
+    name: "Meron T.",
+    detail: "Classic Tote · Addis Ababa",
+  },
+  {
+    quote: "Light, comfortable, and the strap doesn't dig in. I use the Crossbody for errands and evenings — it goes with everything.",
+    name: "Selam A.",
+    detail: "Daily Crossbody · Addis Ababa",
+  },
+  {
+    quote: "Bought the Clutch for a wedding and ended up using it most weekends. Simple, well made, and the colour is even nicer in person.",
+    name: "Hanna G.",
+    detail: "Evening Clutch · Hawassa",
+  },
+];
+
+const SERVICES = [
+  {
+    icon: Truck,
+    title: "Delivery",
+    text: "We deliver within Addis Ababa in 1–2 days, and to other Ethiopian cities in 2–4 days. Delivery is confirmed with you by phone or DM before dispatch.",
+  },
+  {
+    icon: RefreshCcw,
+    title: "Returns & exchanges",
+    text: "If anything arrives different from what you ordered, message us within 7 days and we'll arrange an exchange. Bags must be unused and in their original condition.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Leather care",
+    text: "Keep leather dry, store it stuffed and away from direct sun, and wipe with a soft dry cloth. Condition occasionally with a leather balm to keep it supple.",
+  },
+];
+
+const CARE_TIPS = [
+  "Wipe with a soft, dry cloth after use — avoid water and perfume directly on the leather.",
+  "Stuff the bag with tissue when storing, and keep it in its dust bag away from sunlight.",
+  "Condition every few months with a small amount of leather balm, tested first on a hidden spot.",
+  "If leather gets wet, let it dry naturally at room temperature — never with heat.",
 ];
 
 const WHY = [
@@ -171,7 +242,7 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
     e.preventDefault();
     const subject = encodeURIComponent(`HOPE Order — ${product.name}`);
     const body = encodeURIComponent(
-      `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} ($${product.price})\n• Quantity: ${quantity}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nThank you!`
+      `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} ($${product.price})\n• Quantity: ${quantity}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nBag details:\n${product.specs.map((s) => `• ${s.label}: ${s.value}`).join("\n")}\n\nThank you!`
     );
     window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
     setSent(true);
@@ -206,6 +277,15 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-leather/20 bg-white/70 p-4 text-left">
+          {product.specs.map((s) => (
+            <div key={s.label}>
+              <dt className="text-[11px] font-bold tracking-[0.14em] text-leather uppercase">{s.label}</dt>
+              <dd className="mt-0.5 text-[13px] leading-snug text-charcoal/80">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
 
         {sent ? (
           <div className="mt-6 rounded-2xl border border-leather/25 bg-white/70 p-6 text-center">
@@ -334,6 +414,8 @@ export default function Home() {
   const navLinks = [
     { href: "#collection", label: "Collection" },
     { href: "#why", label: "Why HOPE" },
+    { href: "#reviews", label: "Reviews" },
+    { href: "#service", label: "Service & Care" },
     { href: "#about", label: "About" },
     { href: "#contact", label: "Contact" },
   ];
@@ -451,8 +533,8 @@ export default function Home() {
               <div className="relative mx-auto max-w-md lg:max-w-none">
                 <div className="absolute -inset-3 rounded-t-[999px] rounded-b-[2rem] border border-leather/30" aria-hidden="true" />
                 <img
-                  src="/images/photo1.jpg"
-                  alt="Woman's brown genuine leather handbag with gold details in warm sunlight"
+                  src="/images/photo6.jpg"
+                  alt="Woman holding a taupe pebbled genuine-leather handbag with gold-tone buckle"
                   className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[2rem] object-cover shadow-[0_30px_60px_rgba(92,58,33,0.3)]"
                 />
                 <figure className="absolute -bottom-5 -left-4 rounded-2xl bg-white/95 px-5 py-4 shadow-xl backdrop-blur sm:-left-8">
@@ -463,6 +545,27 @@ export default function Home() {
                 </figure>
               </div>
             </Reveal>
+          </div>
+        </section>
+
+        {/* Craft detail strip — new detail photos */}
+        <section aria-label="Craft details" className="pb-4">
+          <div className="container grid grid-cols-2 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            {[
+              { src: "/images/photo7.jpg", alt: "Close-up of tan pebbled leather, stitching and zip detail", label: "Pebbled grain & hand stitching" },
+              { src: "/images/photo8.jpg", alt: "Close-up inside a burgundy leather bag showing zip pockets and lining", label: "Thoughtful interior pockets" },
+              { src: "/images/photo5.jpg", alt: "Two-tone brown leather bag held by its handles", label: "Made for every day" },
+              { src: "/images/photo6.jpg", alt: "Taupe leather handbag carried in hand", label: "Timeless, in hand" },
+            ].map((d, i) => (
+              <Reveal key={d.src} delay={i * 90}>
+                <figure className="group overflow-hidden rounded-[1.5rem] shadow-[0_14px_35px_rgba(92,58,33,0.14)] ring-1 ring-leather/10">
+                  <img src={d.src} alt={d.alt} loading="lazy" className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+                  <figcaption className="bg-white/95 px-4 py-3 text-center text-xs font-semibold tracking-[0.14em] text-leather uppercase">
+                    {d.label}
+                  </figcaption>
+                </figure>
+              </Reveal>
+            ))}
           </div>
         </section>
 
@@ -503,6 +606,14 @@ export default function Home() {
                       <p className="text-xs font-semibold tracking-[0.22em] text-leather/80 uppercase">{p.tagline}</p>
                       <h3 className="mt-2 font-display text-2xl font-semibold text-charcoal">{p.name}</h3>
                       <p className="mt-3 flex-1 leading-relaxed text-charcoal/70">{p.description}</p>
+                      <dl className="mt-5 space-y-2.5 border-t border-leather/15 pt-5">
+                        {p.specs.map((s) => (
+                          <div key={s.label} className="flex gap-3 text-sm">
+                            <dt className="w-24 shrink-0 font-semibold text-leather">{s.label}</dt>
+                            <dd className="text-charcoal/75">{s.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
                       <Button
                         onClick={() => setOrderProduct(p)}
                         className="mt-6 w-full rounded-full bg-leather py-3.5 text-cream transition hover:bg-leather-dark"
@@ -548,14 +659,14 @@ export default function Home() {
             <Reveal className="relative order-2 lg:order-1">
               <div className="grid grid-cols-2 gap-4">
                 <img
-                  src="/images/photo1.jpg"
-                  alt="Brown HOPE leather handbag with gold hardware"
+                  src="/images/photo7.jpg"
+                  alt="Close-up of tan pebbled leather and zip craftsmanship"
                   loading="lazy"
                   className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover shadow-lg"
                 />
                 <img
-                  src="/images/photo4.jpg"
-                  alt="HOPE daily crossbody bag with floral charm"
+                  src="/images/photo8.jpg"
+                  alt="Inside a HOPE leather bag — zip pockets and lined interior"
                   loading="lazy"
                   className="mt-10 aspect-[3/4] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover shadow-lg"
                 />
@@ -588,6 +699,90 @@ export default function Home() {
               >
                 Explore the Collection <ArrowRight className="h-5 w-5" />
               </a>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Customer voices */}
+        <section id="reviews" className="scroll-mt-24 py-20 md:py-24">
+          <div className="container">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold tracking-[0.3em] text-leather uppercase">Customer Voices</p>
+              <h2 className="mt-3 font-display text-4xl font-semibold text-charcoal sm:text-5xl">
+                In their <span className="text-leather italic">own words</span>
+              </h2>
+              <p className="mt-4 text-charcoal/70">
+                Short notes from women who carry HOPE every day — shared here as examples of the feedback we hear most.
+              </p>
+            </Reveal>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {TESTIMONIALS.map((t, i) => (
+                <Reveal key={t.name} delay={i * 120}>
+                  <figure className="flex h-full flex-col rounded-[1.75rem] border border-leather/15 bg-white/80 p-8 shadow-[0_10px_30px_rgba(92,58,33,0.08)]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-leather/10 text-leather">
+                      <Quote className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <blockquote className="mt-5 flex-1 font-display text-lg leading-relaxed text-charcoal/85 italic">
+                      “{t.quote}”
+                    </blockquote>
+                    <figcaption className="mt-6 border-t border-leather/15 pt-4">
+                      <p className="font-semibold text-charcoal">{t.name}</p>
+                      <p className="text-sm text-charcoal/60">{t.detail}</p>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Service, delivery & care */}
+        <section id="service" className="scroll-mt-24 bg-cream-deep/60 py-20 md:py-24">
+          <div className="container">
+            <Reveal className="max-w-2xl">
+              <Eyebrow>Service & Care</Eyebrow>
+              <h2 className="mt-4 font-display text-4xl font-semibold text-charcoal sm:text-5xl">
+                Good bags, <span className="text-leather italic">looked after</span>
+              </h2>
+              <p className="mt-4 text-charcoal/70">
+                Clear delivery, easy exchanges, and simple leather care — so your bag stays beautiful for years.
+              </p>
+            </Reveal>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {SERVICES.map((s, i) => (
+                <Reveal key={s.title} delay={i * 120}>
+                  <div className="h-full rounded-[1.75rem] border border-leather/15 bg-white/80 p-8 shadow-[0_10px_30px_rgba(92,58,33,0.07)]">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-leather/10 text-leather">
+                      <s.icon className="h-7 w-7" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-2xl font-semibold text-charcoal">{s.title}</h3>
+                    <p className="mt-3 leading-relaxed text-charcoal/70">{s.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal delay={150}>
+              <div className="mt-6 grid gap-8 rounded-[1.75rem] border border-leather/15 bg-white/80 p-8 shadow-[0_10px_30px_rgba(92,58,33,0.07)] lg:grid-cols-[auto_1fr] lg:gap-12">
+                <div>
+                  <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.3em] text-leather uppercase">
+                    <ClipboardList className="h-4 w-4" aria-hidden="true" /> Leather care guide
+                  </p>
+                  <h3 className="mt-3 font-display text-3xl font-semibold text-charcoal">Keep it beautiful</h3>
+                  <p className="mt-3 max-w-sm text-charcoal/70">
+                    Genuine leather rewards a little care. Four simple habits will help your HOPE bag age gracefully.
+                  </p>
+                </div>
+                <ul className="space-y-3 self-center">
+                  {CARE_TIPS.map((tip) => (
+                    <li key={tip} className="flex items-start gap-3 text-charcoal/80">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-leather text-cream">
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="leading-relaxed">{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </Reveal>
           </div>
         </section>
@@ -681,6 +876,9 @@ export default function Home() {
             </a>
           </div>
           <p className="text-sm text-cream/60">© 2027 Hope Leather. All rights reserved.</p>
+          <p className="rounded-full border border-cream/25 px-4 py-1.5 text-[11px] font-semibold tracking-[0.22em] text-sand uppercase">
+            Concept / Portfolio Showcase
+          </p>
         </div>
       </footer>
 

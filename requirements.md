@@ -20,3 +20,12 @@ Source: user-provided complete content (English), plus Amharic request "ወብ�
 - Service & Care section: delivery (Addis 1–2 days, other cities 2–4 days), 7-day exchange for incorrect/different items (unused), leather care tips.
 - Footer: "Concept / Portfolio Showcase" label.
 - Still needed from owner: real Instagram/TikTok handles, WhatsApp number, real prices/currency, real sizes/materials, delivery cities/fees, return policy confirmation.
+
+## Update — 2027-01-01 (owner details)
+- Social: Instagram @hope_leather, TikTok @hope.leather (owner-confirmed). WhatsApp number still pending.
+- Prices in ETB (8500 / 5500 / 4500 — converted from $85/$55/$45, owner to confirm real birr amounts). Payment: Telebirr or bank transfer; no account numbers on site yet.
+- Delivery: Addis Ababa (shop base) 1–2 days; selected regional cities 2–4 days.
+- Returns/exchanges allowed within 7 days (unused, original condition) — owner delegated exact wording.
+- Photos: owner confirmed Pinterest photos resemble the real bags ("ችግር የለም ይመሳሰላሉ").
+- Location/hours: Addis Ababa, Mon–Sat 8:00 AM–8:00 PM ET (owner: ከጠዋት 2 እስከ ምሽት 2 — interpreted as Ethiopian-clock hours; owner to confirm).
+- Email: hobeplease@gmail.com (owner-provided, replaces hello@hopeleather.com).

@@ -25,12 +25,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 
 /* ------------------------------------------------------------------ */
-/*  Editable brand data — update the social links when ready.         */
+/*  Editable brand data (owner-confirmed 2027-01-01).                 */
+/*  Instagram @hope_leather · TikTok @hope.leather · Addis Ababa.     */
+/*  Prices in Ethiopian Birr (ETB); payment: Telebirr or bank.       */
+/*  TODO(owner): add Telebirr/bank details and WhatsApp number.       */
 /* ------------------------------------------------------------------ */
-const ORDER_EMAIL = "hello@hopeleather.com";
-const INSTAGRAM_URL = "https://instagram.com/"; // TODO: replace with HOPE handle
-const TIKTOK_URL = "https://tiktok.com/"; // TODO: replace with HOPE handle
-const WHATSAPP_URL = "https://wa.me/"; // TODO: replace with HOPE WhatsApp number
+const ORDER_EMAIL = "hobeplease@gmail.com";
+const SHOP_CITY = "Addis Ababa";
+const SHOP_HOURS = "Mon–Sat, 8:00 AM – 8:00 PM (Ethiopian time)";
+const INSTAGRAM_URL = "https://instagram.com/hope_leather";
+const TIKTOK_URL = "https://tiktok.com/@hope.leather";
+const WHATSAPP_URL = "https://wa.me/"; // TODO(owner): add WhatsApp number, e.g. https://wa.me/2519XXXXXXXX
+const TELEBIRR_LABEL = "Telebirr or bank transfer";
+
+function formatETB(value: number): string {
+  return `${value.toLocaleString("en-US")} ETB`;
+}
 
 type Product = {
   id: string;
@@ -51,7 +61,7 @@ const PRODUCTS: Product[] = [
     tagline: "For workdays & weekends",
     description:
       "Spacious enough for work, stylish enough for the weekend. Structured panels keep their shape, and the top zip keeps everything safely inside.",
-    price: 85,
+    price: 8500,
     image: "/images/photo6.jpg",
     alt: "The Classic Tote — taupe pebbled-leather structured handbag with gold-tone buckle, held in hand",
     badge: "Best Seller",
@@ -68,7 +78,7 @@ const PRODUCTS: Product[] = [
     tagline: "Effortless, on the go",
     description:
       "Lightweight genuine leather for effortless on-the-go elegance. Soft structure, an easy flap closure, and a strap you can adjust to your day.",
-    price: 55,
+    price: 5500,
     image: "/images/photo5.jpg",
     alt: "The Daily Crossbody — two-tone brown leather bag with gold clasp, held by its top handle",
     specs: [
@@ -84,7 +94,7 @@ const PRODUCTS: Product[] = [
     tagline: "The finishing touch",
     description:
       "Minimalist design that completes any outfit. Clean lines, a secure clasp, and just enough room for the evening essentials.",
-    price: 45,
+    price: 4500,
     image: "/images/photo1.jpg",
     alt: "The Evening Clutch — warm brown structured handbag with gold hardware in soft sunlight",
     specs: [
@@ -118,12 +128,12 @@ const SERVICES = [
   {
     icon: Truck,
     title: "Delivery",
-    text: "We deliver within Addis Ababa in 1–2 days, and to other Ethiopian cities in 2–4 days. Delivery is confirmed with you by phone or DM before dispatch.",
+    text: "Based in Addis Ababa, we deliver in the city in 1–2 days and to selected regional cities in 2–4 days. Delivery is confirmed with you by phone or DM before dispatch.",
   },
   {
     icon: RefreshCcw,
     title: "Returns & exchanges",
-    text: "If anything arrives different from what you ordered, message us within 7 days and we'll arrange an exchange. Bags must be unused and in their original condition.",
+    text: "Changed your mind or need a different bag? Returns and exchanges are welcome — just message us within 7 days. Bags must be unused and in their original condition.",
   },
   {
     icon: ShieldCheck,
@@ -242,7 +252,7 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
     e.preventDefault();
     const subject = encodeURIComponent(`HOPE Order — ${product.name}`);
     const body = encodeURIComponent(
-      `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} ($${product.price})\n• Quantity: ${quantity}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nBag details:\n${product.specs.map((s) => `• ${s.label}: ${s.value}`).join("\n")}\n\nThank you!`
+      `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} (${formatETB(product.price)})\n• Quantity: ${quantity}\n• Total: ${formatETB(product.price * quantity)}\n• Payment: ${TELEBIRR_LABEL}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nBag details:\n${product.specs.map((s) => `• ${s.label}: ${s.value}`).join("\n")}\n\nThank you!`
     );
     window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
     setSent(true);
@@ -265,7 +275,7 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
             <p className="text-xs font-semibold tracking-[0.25em] text-leather uppercase">Order via email</p>
             <h3 className="mt-1 font-display text-2xl font-semibold text-charcoal">{product.name}</h3>
             <p className="mt-1 text-sm text-charcoal/70">
-              ${product.price} · We'll confirm availability & delivery details by reply.
+              {formatETB(product.price)} · Payment by {TELEBIRR_LABEL.toLowerCase()}. We'll confirm availability & delivery by reply.
             </p>
           </div>
           <button
@@ -361,7 +371,7 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
                 </div>
               </div>
               <p className="pb-2 text-sm text-charcoal/70">
-                Total: <strong className="text-leather">${product.price * quantity}</strong>
+                Total: <strong className="text-leather">{formatETB(product.price * quantity)}</strong>
               </p>
             </div>
             <div className="space-y-2">
@@ -378,6 +388,9 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
             <Button type="submit" className="w-full bg-leather py-6 text-base text-cream hover:bg-leather-dark">
               <Mail className="mr-2 h-5 w-5" /> Send order to {ORDER_EMAIL}
             </Button>
+            <p className="text-center text-xs text-charcoal/60">
+              Payment by <strong className="text-leather">{TELEBIRR_LABEL}</strong> — we'll send the details when confirming your order.
+            </p>
             <p className="text-center text-xs text-charcoal/60">
               Prefer to chat? Message us on{" "}
               <a className="font-semibold text-leather underline" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
@@ -599,7 +612,7 @@ export default function Home() {
                         </span>
                       )}
                       <span className="absolute right-4 bottom-4 rounded-full bg-cream px-4 py-1.5 font-display text-lg font-bold text-leather shadow">
-                        ${p.price}
+                        {formatETB(p.price)}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col p-7">
@@ -618,13 +631,16 @@ export default function Home() {
                         onClick={() => setOrderProduct(p)}
                         className="mt-6 w-full rounded-full bg-leather py-3.5 text-cream transition hover:bg-leather-dark"
                       >
-                        <ShoppingBag className="mr-2 h-4 w-4" /> Order Now — ${p.price}
+                        <ShoppingBag className="mr-2 h-4 w-4" /> Order Now — {formatETB(p.price)}
                       </Button>
                     </div>
                   </article>
                 </Reveal>
               ))}
             </div>
+            <p className="mt-8 text-center text-sm text-charcoal/70">
+              Prices are in Ethiopian Birr. Payment by <strong className="text-leather">{TELEBIRR_LABEL}</strong> — details confirmed when you order.
+            </p>
           </div>
         </section>
 
@@ -810,7 +826,7 @@ export default function Home() {
                 >
                   <Instagram className="h-8 w-8 text-sand transition group-hover:scale-110" aria-hidden="true" />
                   <span className="font-display text-xl font-semibold">Instagram</span>
-                  <span className="text-sm text-cream/70">Order via DM</span>
+                  <span className="text-sm text-cream/70">@hope_leather · Order via DM</span>
                 </a>
                 <a
                   href={TIKTOK_URL}
@@ -820,7 +836,7 @@ export default function Home() {
                 >
                   <Music2 className="h-8 w-8 text-sand transition group-hover:scale-110" aria-hidden="true" />
                   <span className="font-display text-xl font-semibold">TikTok</span>
-                  <span className="text-sm text-cream/70">See our bags in motion</span>
+                  <span className="text-sm text-cream/70">@hope.leather · See our bags in motion</span>
                 </a>
                 <a
                   href={WHATSAPP_URL}
@@ -836,15 +852,20 @@ export default function Home() {
             </Reveal>
 
             <Reveal delay={200}>
-              <p className="mt-10 text-center text-cream/80">
-                Prefer email?{" "}
-                <a
-                  href={`mailto:${ORDER_EMAIL}`}
-                  className="inline-flex items-center gap-2 font-semibold text-sand underline decoration-sand/50 underline-offset-4 transition hover:text-cream"
-                >
-                  <Mail className="h-4 w-4" /> {ORDER_EMAIL}
-                </a>
-              </p>
+              <div className="mt-10 flex flex-col items-center gap-2 text-center text-cream/80">
+                <p>
+                  Prefer email?{" "}
+                  <a
+                    href={`mailto:${ORDER_EMAIL}`}
+                    className="inline-flex items-center gap-2 font-semibold text-sand underline decoration-sand/50 underline-offset-4 transition hover:text-cream"
+                  >
+                    <Mail className="h-4 w-4" /> {ORDER_EMAIL}
+                  </a>
+                </p>
+                <p className="text-sm text-cream/65">
+                  {SHOP_CITY} · {SHOP_HOURS} · Payment by {TELEBIRR_LABEL}
+                </p>
+              </div>
             </Reveal>
           </div>
         </section>

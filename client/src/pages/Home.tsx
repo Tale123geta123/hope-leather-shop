@@ -1,0 +1,690 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Check,
+  Gem,
+  HandHeart,
+  Instagram,
+  Mail,
+  Menu,
+  MessageCircle,
+  Music2,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+/* ------------------------------------------------------------------ */
+/*  Editable brand data — update the social links when ready.         */
+/* ------------------------------------------------------------------ */
+const ORDER_EMAIL = "hello@hopeleather.com";
+const INSTAGRAM_URL = "https://instagram.com/"; // TODO: replace with HOPE handle
+const TIKTOK_URL = "https://tiktok.com/"; // TODO: replace with HOPE handle
+const WHATSAPP_URL = "https://wa.me/"; // TODO: replace with HOPE WhatsApp number
+
+type Product = {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  price: number;
+  image: string;
+  alt: string;
+  badge?: string;
+};
+
+const PRODUCTS: Product[] = [
+  {
+    id: "classic-tote",
+    name: "The Classic Tote",
+    tagline: "For workdays & weekends",
+    description: "Spacious enough for work, stylish enough for the weekend.",
+    price: 85,
+    image: "/images/photo2.jpg",
+    alt: "The Classic Tote — cream and sage structured handbag with shoulder strap",
+    badge: "Best Seller",
+  },
+  {
+    id: "daily-crossbody",
+    name: "The Daily Crossbody",
+    tagline: "Effortless, on the go",
+    description: "Lightweight genuine leather for effortless on-the-go elegance.",
+    price: 55,
+    image: "/images/photo4.jpg",
+    alt: "The Daily Crossbody — soft lilac and cream bag with floral charm",
+  },
+  {
+    id: "evening-clutch",
+    name: "The Evening Clutch",
+    tagline: "The finishing touch",
+    description: "Minimalist design that completes any outfit.",
+    price: 45,
+    image: "/images/photo3.jpg",
+    alt: "The Evening Clutch — white and grey elegant bag with heart charm",
+  },
+];
+
+const WHY = [
+  {
+    icon: Gem,
+    title: "100% Genuine Leather",
+    text: "Durable materials that age beautifully over time.",
+  },
+  {
+    icon: Sparkles,
+    title: "Thoughtful Design",
+    text: "Practical pockets and comfortable straps for everyday use.",
+  },
+  {
+    icon: HandHeart,
+    title: "Ethically Crafted",
+    text: "Made with care and precision by skilled artisans.",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Small helpers                                                      */
+/* ------------------------------------------------------------------ */
+function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`transition-all duration-700 ease-out ${visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.3em] text-leather uppercase">
+      <span className="h-px w-10 bg-leather/60" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+function Wordmark({ light = false }: { light?: boolean }) {
+  return (
+    <a href="#top" className="group inline-flex flex-col items-center leading-none" aria-label="HOPE Leather — home">
+      <span className={`font-display text-[26px] font-bold tracking-[0.18em] ${light ? "text-cream" : "text-charcoal"}`}>
+        HOPE
+      </span>
+      <span className={`mt-1 text-[10px] font-semibold tracking-[0.55em] uppercase ${light ? "text-sand" : "text-leather"}`}>
+        Leather
+      </span>
+    </a>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Order dialog                                                       */
+/* ------------------------------------------------------------------ */
+function OrderDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  const [sent, setSent] = useState(false);
+  const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (product) {
+      setSent(false);
+      setQuantity(1);
+    }
+  }, [product]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    if (product) window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [product, onClose]);
+
+  if (!product) return null;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const subject = encodeURIComponent(`HOPE Order — ${product.name}`);
+    const body = encodeURIComponent(
+      `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} ($${product.price})\n• Quantity: ${quantity}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nThank you!`
+    );
+    window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
+    setSent(true);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-charcoal/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Order ${product.name}`}
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-6 shadow-2xl sm:rounded-3xl sm:p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.25em] text-leather uppercase">Order via email</p>
+            <h3 className="mt-1 font-display text-2xl font-semibold text-charcoal">{product.name}</h3>
+            <p className="mt-1 text-sm text-charcoal/70">
+              ${product.price} · We'll confirm availability & delivery details by reply.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close order form"
+            className="rounded-full border border-leather/30 p-2 text-leather transition hover:bg-leather hover:text-cream"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {sent ? (
+          <div className="mt-6 rounded-2xl border border-leather/25 bg-white/70 p-6 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-leather text-cream">
+              <Check className="h-6 w-6" />
+            </span>
+            <p className="mt-4 font-display text-xl font-semibold text-charcoal">Thank you, {name.split(" ")[0] || "friend"}!</p>
+            <p className="mt-2 text-sm leading-relaxed text-charcoal/70">
+              Your email app should have opened with your order to <strong>{ORDER_EMAIL}</strong>. Just press send there — and
+              we'll take it from there.
+            </p>
+            <Button onClick={onClose} className="mt-5 bg-leather text-cream hover:bg-leather-dark">
+              Done
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="order-name">Your name</Label>
+              <Input
+                id="order-name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Selam Tesfaye"
+                className="bg-white/80"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="order-contact">Phone or email</Label>
+              <Input
+                id="order-contact"
+                required
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="How can we reach you?"
+                className="bg-white/80"
+              />
+            </div>
+            <div className="flex items-end gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="order-qty">Quantity</Label>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Decrease quantity"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="border-leather/40 text-leather"
+                  >
+                    −
+                  </Button>
+                  <Input
+                    id="order-qty"
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                    className="w-16 bg-white/80 text-center"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Increase quantity"
+                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                    className="border-leather/40 text-leather"
+                  >
+                    +
+                  </Button>
+                </div>
+              </div>
+              <p className="pb-2 text-sm text-charcoal/70">
+                Total: <strong className="text-leather">${product.price * quantity}</strong>
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="order-note">Note (optional)</Label>
+              <Textarea
+                id="order-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Colour preference, delivery city, questions…"
+                rows={3}
+                className="bg-white/80"
+              />
+            </div>
+            <Button type="submit" className="w-full bg-leather py-6 text-base text-cream hover:bg-leather-dark">
+              <Mail className="mr-2 h-5 w-5" /> Send order to {ORDER_EMAIL}
+            </Button>
+            <p className="text-center text-xs text-charcoal/60">
+              Prefer to chat? Message us on{" "}
+              <a className="font-semibold text-leather underline" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+                Instagram
+              </a>{" "}
+              or{" "}
+              <a className="font-semibold text-leather underline" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+                WhatsApp
+              </a>
+              .
+            </p>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Page                                                               */
+/* ------------------------------------------------------------------ */
+export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [orderProduct, setOrderProduct] = useState<Product | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const navLinks = [
+    { href: "#collection", label: "Collection" },
+    { href: "#why", label: "Why HOPE" },
+    { href: "#about", label: "About" },
+    { href: "#contact", label: "Contact" },
+  ];
+
+  return (
+    <div id="top" className="min-h-screen bg-cream font-body text-charcoal">
+      {/* Header */}
+      <header
+        className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+          scrolled ? "border-leather/15 bg-cream/90 shadow-[0_8px_30px_rgba(92,58,33,0.08)] backdrop-blur" : "border-transparent bg-cream"
+        }`}
+      >
+        <div className="container flex items-center justify-between py-3">
+          <Wordmark />
+          <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
+            {navLinks.map((l) => (
+              <a key={l.href} href={l.href} className="text-sm font-medium text-charcoal/80 transition hover:text-leather">
+                {l.label}
+              </a>
+            ))}
+            <a
+              href="#collection"
+              className="inline-flex items-center gap-2 rounded-full bg-leather px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-leather-dark"
+            >
+              <ShoppingBag className="h-4 w-4" /> Shop Collection
+            </a>
+          </nav>
+          <button
+            type="button"
+            className="rounded-full border border-leather/30 p-2.5 text-leather md:hidden"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+        {menuOpen && (
+          <nav className="border-t border-leather/15 bg-cream px-6 py-4 md:hidden" aria-label="Mobile">
+            <ul className="space-y-1">
+              {navLinks.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-xl px-3 py-3 font-display text-lg font-semibold text-charcoal transition hover:bg-cream-deep hover:text-leather"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+              <li className="pt-2">
+                <a
+                  href="#collection"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 rounded-full bg-leather px-5 py-3 font-semibold text-cream"
+                >
+                  <ShoppingBag className="h-4 w-4" /> Shop Collection
+                </a>
+              </li>
+            </ul>
+          </nav>
+        )}
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-sand/60 blur-3xl" aria-hidden="true" />
+          <div className="container relative grid items-center gap-12 py-14 md:py-20 lg:grid-cols-2 lg:gap-16">
+            <Reveal>
+              <Eyebrow>Handcrafted Leather Bags</Eyebrow>
+              <h1 className="mt-5 font-display text-5xl leading-[1.08] font-semibold text-charcoal sm:text-6xl lg:text-7xl">
+                Timeless Style.
+                <br />
+                <span className="text-leather italic">Everyday Hope.</span>
+              </h1>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-charcoal/75">
+                Handcrafted genuine leather bags designed for the modern woman.
+              </p>
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <a
+                  href="#collection"
+                  className="inline-flex items-center gap-2 rounded-full bg-leather px-8 py-4 font-semibold text-cream shadow-[0_12px_30px_rgba(92,58,33,0.35)] transition hover:bg-leather-dark"
+                >
+                  Shop Collection <ArrowRight className="h-5 w-5" />
+                </a>
+                <a
+                  href="#about"
+                  className="inline-flex items-center gap-2 rounded-full border border-leather/40 px-8 py-4 font-semibold text-leather transition hover:bg-leather/10"
+                >
+                  Our Story
+                </a>
+              </div>
+              <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-leather/20 pt-8">
+                <div>
+                  <dt className="sr-only">Material</dt>
+                  <dd className="font-display text-2xl font-semibold text-leather">100%</dd>
+                  <dd className="mt-1 text-xs tracking-wide text-charcoal/65 uppercase">Genuine leather</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Craft</dt>
+                  <dd className="font-display text-2xl font-semibold text-leather">Handmade</dd>
+                  <dd className="mt-1 text-xs tracking-wide text-charcoal/65 uppercase">By artisans</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Design</dt>
+                  <dd className="font-display text-2xl font-semibold text-leather">Timeless</dd>
+                  <dd className="mt-1 text-xs tracking-wide text-charcoal/65 uppercase">Everyday design</dd>
+                </div>
+              </dl>
+            </Reveal>
+
+            <Reveal delay={150} className="relative">
+              <div className="relative mx-auto max-w-md lg:max-w-none">
+                <div className="absolute -inset-3 rounded-t-[999px] rounded-b-[2rem] border border-leather/30" aria-hidden="true" />
+                <img
+                  src="/images/photo1.jpg"
+                  alt="Woman's brown genuine leather handbag with gold details in warm sunlight"
+                  className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[2rem] object-cover shadow-[0_30px_60px_rgba(92,58,33,0.3)]"
+                />
+                <figure className="absolute -bottom-5 -left-4 rounded-2xl bg-white/95 px-5 py-4 shadow-xl backdrop-blur sm:-left-8">
+                  <blockquote className="font-display text-base text-charcoal italic">"A bag that ages beautifully."</blockquote>
+                  <figcaption className="mt-1 text-xs font-semibold tracking-[0.2em] text-leather uppercase">
+                    100% Genuine Leather
+                  </figcaption>
+                </figure>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Featured Collection */}
+        <section id="collection" className="scroll-mt-24 bg-cream-deep/60 py-20 md:py-24">
+          <div className="container">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold tracking-[0.3em] text-leather uppercase">Featured Collection</p>
+              <h2 className="mt-3 font-display text-4xl font-semibold text-charcoal sm:text-5xl">
+                Bags made to carry your <span className="text-leather italic">confidence</span>
+              </h2>
+              <p className="mt-4 text-charcoal/70">
+                Three timeless silhouettes, handcrafted in genuine leather — choose the one that fits your every day.
+              </p>
+            </Reveal>
+
+            <div className="mt-14 grid gap-8 md:grid-cols-3">
+              {PRODUCTS.map((p, i) => (
+                <Reveal key={p.id} delay={i * 120} className={i === 1 ? "md:translate-y-8" : ""}>
+                  <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_18px_45px_rgba(92,58,33,0.12)] ring-1 ring-leather/10 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(92,58,33,0.22)]">
+                    <div className="relative overflow-hidden">
+                      <img
+                        src={p.image}
+                        alt={p.alt}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      {p.badge && (
+                        <span className="absolute top-4 left-4 rounded-full bg-leather px-3.5 py-1.5 text-xs font-bold tracking-wide text-cream uppercase shadow">
+                          {p.badge}
+                        </span>
+                      )}
+                      <span className="absolute right-4 bottom-4 rounded-full bg-cream px-4 py-1.5 font-display text-lg font-bold text-leather shadow">
+                        ${p.price}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-7">
+                      <p className="text-xs font-semibold tracking-[0.22em] text-leather/80 uppercase">{p.tagline}</p>
+                      <h3 className="mt-2 font-display text-2xl font-semibold text-charcoal">{p.name}</h3>
+                      <p className="mt-3 flex-1 leading-relaxed text-charcoal/70">{p.description}</p>
+                      <Button
+                        onClick={() => setOrderProduct(p)}
+                        className="mt-6 w-full rounded-full bg-leather py-3.5 text-cream transition hover:bg-leather-dark"
+                      >
+                        <ShoppingBag className="mr-2 h-4 w-4" /> Order Now — ${p.price}
+                      </Button>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Why Choose Hope */}
+        <section id="why" className="scroll-mt-24 py-20 md:py-24">
+          <div className="container">
+            <Reveal className="max-w-2xl">
+              <Eyebrow>Why Choose Hope?</Eyebrow>
+              <h2 className="mt-4 font-display text-4xl font-semibold text-charcoal sm:text-5xl">
+                Crafted to be loved, <span className="text-leather italic">every single day</span>
+              </h2>
+            </Reveal>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {WHY.map((w, i) => (
+                <Reveal key={w.title} delay={i * 120}>
+                  <div className="h-full rounded-[1.75rem] border border-leather/15 bg-white/70 p-8 shadow-[0_10px_30px_rgba(92,58,33,0.07)] transition hover:border-leather/35 hover:shadow-[0_18px_45px_rgba(92,58,33,0.14)]">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-leather/10 text-leather">
+                      <w.icon className="h-7 w-7" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-2xl font-semibold text-charcoal">{w.title}</h3>
+                    <p className="mt-3 leading-relaxed text-charcoal/70">{w.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* About */}
+        <section id="about" className="scroll-mt-24 bg-cream-deep/60 py-20 md:py-24">
+          <div className="container grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <Reveal className="relative order-2 lg:order-1">
+              <div className="grid grid-cols-2 gap-4">
+                <img
+                  src="/images/photo1.jpg"
+                  alt="Brown HOPE leather handbag with gold hardware"
+                  loading="lazy"
+                  className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover shadow-lg"
+                />
+                <img
+                  src="/images/photo4.jpg"
+                  alt="HOPE daily crossbody bag with floral charm"
+                  loading="lazy"
+                  className="mt-10 aspect-[3/4] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover shadow-lg"
+                />
+              </div>
+            </Reveal>
+            <Reveal delay={120} className="order-1 lg:order-2">
+              <Eyebrow>About Us</Eyebrow>
+              <h2 className="mt-4 font-display text-4xl leading-tight font-semibold text-charcoal sm:text-5xl">
+                More than a bag — <span className="text-leather italic">it's your confidence</span>
+              </h2>
+              <p className="mt-6 text-lg leading-relaxed text-charcoal/75">
+                At Hope, we believe a great bag carries more than just your essentials—it carries your confidence. Every
+                piece is crafted with attention to detail so you can step out in timeless style, every single day.
+              </p>
+              <ul className="mt-8 space-y-3">
+                {["Genuine leather that ages beautifully", "Practical pockets, comfortable straps", "Made with care by skilled artisans"].map(
+                  (item) => (
+                    <li key={item} className="flex items-center gap-3 text-charcoal/80">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-leather text-cream">
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      {item}
+                    </li>
+                  )
+                )}
+              </ul>
+              <a
+                href="#collection"
+                className="mt-9 inline-flex items-center gap-2 rounded-full bg-leather px-7 py-3.5 font-semibold text-cream transition hover:bg-leather-dark"
+              >
+                Explore the Collection <ArrowRight className="h-5 w-5" />
+              </a>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Contact */}
+        <section id="contact" className="scroll-mt-24 bg-leather-dark py-20 text-cream md:py-24">
+          <div className="container">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold tracking-[0.3em] text-sand uppercase">Contact HOPE</p>
+              <h2 className="mt-4 font-display text-4xl leading-tight font-semibold sm:text-5xl">
+                Ready to find your new <span className="italic">favorite bag?</span>
+              </h2>
+              <p className="mt-5 text-cream/75">
+                Message us on Instagram, TikTok or WhatsApp — or order directly by DM. We usually reply within the day.
+              </p>
+            </Reveal>
+
+            <Reveal delay={120}>
+              <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-3">
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex flex-col items-center gap-3 rounded-3xl border border-cream/20 bg-white/5 px-6 py-8 text-center transition hover:border-cream/50 hover:bg-white/10"
+                >
+                  <Instagram className="h-8 w-8 text-sand transition group-hover:scale-110" aria-hidden="true" />
+                  <span className="font-display text-xl font-semibold">Instagram</span>
+                  <span className="text-sm text-cream/70">Order via DM</span>
+                </a>
+                <a
+                  href={TIKTOK_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex flex-col items-center gap-3 rounded-3xl border border-cream/20 bg-white/5 px-6 py-8 text-center transition hover:border-cream/50 hover:bg-white/10"
+                >
+                  <Music2 className="h-8 w-8 text-sand transition group-hover:scale-110" aria-hidden="true" />
+                  <span className="font-display text-xl font-semibold">TikTok</span>
+                  <span className="text-sm text-cream/70">See our bags in motion</span>
+                </a>
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex flex-col items-center gap-3 rounded-3xl border border-cream/20 bg-white/5 px-6 py-8 text-center transition hover:border-cream/50 hover:bg-white/10"
+                >
+                  <MessageCircle className="h-8 w-8 text-sand transition group-hover:scale-110" aria-hidden="true" />
+                  <span className="font-display text-xl font-semibold">WhatsApp</span>
+                  <span className="text-sm text-cream/70">Chat & order with us</span>
+                </a>
+              </div>
+            </Reveal>
+
+            <Reveal delay={200}>
+              <p className="mt-10 text-center text-cream/80">
+                Prefer email?{" "}
+                <a
+                  href={`mailto:${ORDER_EMAIL}`}
+                  className="inline-flex items-center gap-2 font-semibold text-sand underline decoration-sand/50 underline-offset-4 transition hover:text-cream"
+                >
+                  <Mail className="h-4 w-4" /> {ORDER_EMAIL}
+                </a>
+              </p>
+            </Reveal>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-cream/10 bg-leather-dark py-10 text-cream">
+        <div className="container flex flex-col items-center gap-6 text-center">
+          <Wordmark light />
+          <nav className="flex flex-wrap justify-center gap-x-8 gap-y-2" aria-label="Footer">
+            {navLinks.map((l) => (
+              <a key={l.href} href={l.href} className="text-sm text-cream/75 transition hover:text-sand">
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-4">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="HOPE on Instagram" className="rounded-full border border-cream/25 p-2.5 transition hover:bg-cream hover:text-leather-dark">
+              <Instagram className="h-5 w-5" />
+            </a>
+            <a href={TIKTOK_URL} target="_blank" rel="noreferrer" aria-label="HOPE on TikTok" className="rounded-full border border-cream/25 p-2.5 transition hover:bg-cream hover:text-leather-dark">
+              <Music2 className="h-5 w-5" />
+            </a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" aria-label="HOPE on WhatsApp" className="rounded-full border border-cream/25 p-2.5 transition hover:bg-cream hover:text-leather-dark">
+              <MessageCircle className="h-5 w-5" />
+            </a>
+            <a href={`mailto:${ORDER_EMAIL}`} aria-label="Email HOPE Leather" className="rounded-full border border-cream/25 p-2.5 transition hover:bg-cream hover:text-leather-dark">
+              <Mail className="h-5 w-5" />
+            </a>
+          </div>
+          <p className="text-sm text-cream/60">© 2027 Hope Leather. All rights reserved.</p>
+        </div>
+      </footer>
+
+      <OrderDialog product={orderProduct} onClose={() => setOrderProduct(null)} />
+    </div>
+  );
+}

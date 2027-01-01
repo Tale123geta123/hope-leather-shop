@@ -8,6 +8,10 @@ import {
   Instagram,
   Mail,
   Menu,
+  Minus,
+  Plus,
+  Trash2,
+  ShoppingCart,
   MessageCircle,
   Music2,
   Quote,
@@ -38,11 +42,28 @@ const TIKTOK_URL = "https://tiktok.com/@hope.leather";
 const WHATSAPP_URL = "https://wa.me/"; // TODO(owner): add WhatsApp number, e.g. https://wa.me/2519XXXXXXXX
 const TELEBIRR_LABEL = "Telebirr or bank transfer";
 
-function formatETB(value: number): string {
+export function formatETB(value: number): string {
   return `${value.toLocaleString("en-US")} ETB`;
 }
 
-type Product = {
+export type CartItem = { productId: string; qty: number };
+export type OrderRecord = {
+  id: string; date: string; customer: string; contact: string; city: string; payment: string;
+  items: { productId: string; name: string; price: number; qty: number }[]; total: number; status: string;
+};
+export const CART_KEY = "hope-cart-v1";
+export const ORDERS_KEY = "hope-orders-v1";
+export function loadOrders(): OrderRecord[] {
+  try { const raw = localStorage.getItem(ORDERS_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; }
+}
+export function saveOrder(order: OrderRecord) {
+  try { const orders = loadOrders(); orders.unshift(order); localStorage.setItem(ORDERS_KEY, JSON.stringify(orders)); } catch {}
+}
+export function loadCart(): CartItem[] {
+  try { const raw = localStorage.getItem(CART_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; }
+}
+
+export type Product = {
   id: string;
   name: string;
   tagline: string;
@@ -54,7 +75,7 @@ type Product = {
   specs: { label: string; value: string }[];
 };
 
-const PRODUCTS: Product[] = [
+export const PRODUCTS: Product[] = [
   {
     id: "classic-tote",
     name: "The Classic Tote",
@@ -254,6 +275,7 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
     const body = encodeURIComponent(
       `Hello HOPE Leather,\n\nI would like to order:\n• Bag: ${product.name} (${formatETB(product.price)})\n• Quantity: ${quantity}\n• Total: ${formatETB(product.price * quantity)}\n• Payment: ${TELEBIRR_LABEL}\n• My name: ${name}\n• Phone / email: ${contact}${note ? `\n• Note: ${note}` : ""}\n\nBag details:\n${product.specs.map((s) => `• ${s.label}: ${s.value}`).join("\n")}\n\nThank you!`
     );
+    saveOrder({ id: "HOPE-" + Date.now().toString(36).toUpperCase(), date: new Date().toISOString(), customer: name, contact, city: SHOP_CITY, payment: TELEBIRR_LABEL, items: [{ productId: product.id, name: product.name, price: product.price, qty: quantity }], total: product.price * quantity, status: "New" });
     window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
     setSent(true);
   };
@@ -409,12 +431,115 @@ function OrderDialog({ product, onClose }: { product: Product | null; onClose: (
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/*  Cart drawer + checkout                                            */
+/* ------------------------------------------------------------------ */
+function CartDrawer({ open, items, onClose, onUpdateQty, onRemove, onPlaced }: {
+  open: boolean; items: CartItem[]; onClose: () => void;
+  onUpdateQty: (id: string, qty: number) => void; onRemove: (id: string) => void; onPlaced: () => void;
+}) {
+  const [name, setName] = useState(""); const [contact, setContact] = useState("");
+  const [city, setCity] = useState("Addis Ababa"); const [payment, setPayment] = useState("Telebirr");
+  const [note, setNote] = useState(""); const [placedId, setPlacedId] = useState<string | null>(null);
+  useEffect(() => { if (open) setPlacedId(null); }, [open]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    if (open) window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  const detailed = items.map(i => ({ ...i, product: PRODUCTS.find(p => p.id === i.productId)! })).filter(i => i.product);
+  const total = detailed.reduce((sum, i) => sum + i.product.price * i.qty, 0);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const id = "HOPE-" + Date.now().toString(36).toUpperCase();
+    saveOrder({ id, date: new Date().toISOString(), customer: name, contact, city, payment,
+      items: detailed.map(i => ({ productId: i.product.id, name: i.product.name, price: i.product.price, qty: i.qty })),
+      total, status: "New" });
+    const body = encodeURIComponent(`Hello HOPE Leather,\n\nNew order ${id}:\n${detailed.map(i => `• ${i.product.name} x${i.qty} — ${formatETB(i.product.price * i.qty)}`).join("\n")}\nTotal: ${formatETB(total)}\nName: ${name}\nPhone/email: ${contact}\nCity: ${city}\nPayment: ${payment}${note ? `\nNote: ${note}` : ""}\n\nThank you!`);
+    window.location.href = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(`HOPE Order ${id}`)}&body=${body}`;
+    setPlacedId(id); onPlaced();
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-charcoal/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Shopping cart" onClick={onClose}>
+      <div className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-cream p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between">
+          <div><p className="text-xs font-semibold tracking-[0.25em] text-leather uppercase">Your Cart</p>
+          <h3 className="mt-1 font-display text-2xl font-semibold text-charcoal">Shopping Cart</h3></div>
+          <button type="button" onClick={onClose} aria-label="Close cart" className="rounded-full border border-leather/30 p-2 text-leather transition hover:bg-leather hover:text-cream"><X className="h-5 w-5" /></button>
+        </div>
+        {placedId ? (
+          <div className="mt-8 rounded-2xl border border-leather/25 bg-white/70 p-6 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-leather text-cream"><Check className="h-6 w-6" /></span>
+            <p className="mt-4 font-display text-xl font-semibold text-charcoal">Order {placedId} received!</p>
+            <p className="mt-2 text-sm leading-relaxed text-charcoal/70">Your email app should open with the order to <strong>{ORDER_EMAIL}</strong> — just press send. We will confirm availability and delivery by reply. Payment by {TELEBIRR_LABEL.toLowerCase()}.</p>
+            <Button onClick={onClose} className="mt-5 bg-leather text-cream hover:bg-leather-dark">Continue shopping</Button>
+          </div>
+        ) : detailed.length === 0 ? (
+          <div className="mt-10 text-center"><ShoppingBag className="mx-auto h-10 w-10 text-leather/50" />
+            <p className="mt-4 text-charcoal/70">Your cart is empty. Add a bag from the collection.</p>
+            <a href="#collection" onClick={onClose} className="mt-4 inline-block rounded-full bg-leather px-6 py-3 font-semibold text-cream">Browse collection</a></div>
+        ) : (
+          <>
+            <ul className="mt-6 space-y-4">
+              {detailed.map(i => (
+                <li key={i.product.id} className="flex gap-3 rounded-2xl border border-leather/20 bg-white/70 p-3">
+                  <img src={i.product.image} alt={i.product.alt} className="h-16 w-16 rounded-xl object-cover" />
+                  <div className="flex-1">
+                    <div className="flex justify-between gap-2"><p className="font-display font-semibold text-charcoal">{i.product.name}</p>
+                    <button type="button" onClick={() => onRemove(i.product.id)} aria-label={`Remove ${i.product.name}`} className="text-leather/70 hover:text-leather"><Trash2 className="h-4 w-4" /></button></div>
+                    <p className="text-sm text-charcoal/65">{formatETB(i.product.price)}</p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2">
+                        <button type="button" aria-label="Decrease quantity" onClick={() => onUpdateQty(i.product.id, Math.max(1, i.qty - 1))} className="rounded-full border border-leather/40 p-1 text-leather"><Minus className="h-3.5 w-3.5" /></button>
+                        <span className="w-6 text-center font-semibold">{i.qty}</span>
+                        <button type="button" aria-label="Increase quantity" onClick={() => onUpdateQty(i.product.id, i.qty + 1)} className="rounded-full border border-leather/40 p-1 text-leather"><Plus className="h-3.5 w-3.5" /></button>
+                      </span>
+                      <strong className="text-leather">{formatETB(i.product.price * i.qty)}</strong>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex justify-between border-t border-leather/20 pt-4 text-lg"><span className="font-semibold text-charcoal">Total</span><strong className="text-leather">{formatETB(total)}</strong></div>
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <p className="text-xs font-semibold tracking-[0.25em] text-leather uppercase">Checkout — delivery & payment</p>
+              <div className="space-y-2"><Label htmlFor="co-name">Your name</Label><Input id="co-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Selam Tesfaye" className="bg-white/80" /></div>
+              <div className="space-y-2"><Label htmlFor="co-contact">Phone or email</Label><Input id="co-contact" required value={contact} onChange={(e) => setContact(e.target.value)} placeholder="How can we reach you?" className="bg-white/80" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2"><Label htmlFor="co-city">City</Label>
+                  <select id="co-city" value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-md border border-leather/25 bg-white/80 px-3 text-sm"><option>Addis Ababa</option><option>Hawassa</option><option>Mekelle</option><option>Adama</option><option>Other (we will confirm)</option></select></div>
+                <div className="space-y-2"><Label htmlFor="co-pay">Payment</Label>
+                  <select id="co-pay" value={payment} onChange={(e) => setPayment(e.target.value)} className="h-10 w-full rounded-md border border-leather/25 bg-white/80 px-3 text-sm"><option>Telebirr</option><option>Bank transfer</option></select></div>
+              </div>
+              <div className="space-y-2"><Label htmlFor="co-note">Note (optional)</Label><Textarea id="co-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Colour, delivery time, questions…" className="bg-white/80" /></div>
+              <Button type="submit" className="w-full rounded-full bg-leather py-3.5 text-cream hover:bg-leather-dark"><ShoppingBag className="mr-2 h-4 w-4" /> Place Order — {formatETB(total)}</Button>
+              <p className="text-center text-xs text-charcoal/60">Ordering sends an email to {ORDER_EMAIL}. We confirm payment details (Telebirr / bank) and delivery before dispatch.</p>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [orderProduct, setOrderProduct] = useState<Product | null>(null);
+  const [cart, setCart] = useState<CartItem[]>(() => loadCart());
+  const [cartOpen, setCartOpen] = useState(false);
+  useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} }, [cart]);
+  const cartCount = cart.reduce((n, i) => n + i.qty, 0);
+  const addToCart = (productId: string) => {
+    setCart(prev => { const found = prev.find(i => i.productId === productId); return found ? prev.map(i => i.productId === productId ? { ...i, qty: i.qty + 1 } : i) : [...prev, { productId, qty: 1 }]; });
+    setCartOpen(true);
+  };
+  const updateQty = (id: string, qty: number) => setCart(prev => prev.map(i => i.productId === id ? { ...i, qty } : i));
+  const removeItem = (id: string) => setCart(prev => prev.filter(i => i.productId !== id));
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -449,6 +574,10 @@ export default function Home() {
                 {l.label}
               </a>
             ))}
+<button type="button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`} className="relative rounded-full border border-leather/40 p-2.5 text-leather transition hover:bg-leather hover:text-cream">
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 && <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-leather px-1 text-[11px] font-bold text-cream">{cartCount}</span>}
+            </button>
             <a
               href="#collection"
               className="inline-flex items-center gap-2 rounded-full bg-leather px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-leather-dark"
@@ -456,6 +585,12 @@ export default function Home() {
               <ShoppingBag className="h-4 w-4" /> Shop Collection
             </a>
           </nav>
+          <span className="flex items-center gap-2 md:hidden">
+            <button type="button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`} className="relative rounded-full border border-leather/30 p-2.5 text-leather">
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 && <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-leather px-1 text-[11px] font-bold text-cream">{cartCount}</span>}
+            </button>
+          </span>
           <button
             type="button"
             className="rounded-full border border-leather/30 p-2.5 text-leather md:hidden"
@@ -627,12 +762,14 @@ export default function Home() {
                           </div>
                         ))}
                       </dl>
-                      <Button
-                        onClick={() => setOrderProduct(p)}
-                        className="mt-6 w-full rounded-full bg-leather py-3.5 text-cream transition hover:bg-leather-dark"
-                      >
-                        <ShoppingBag className="mr-2 h-4 w-4" /> Order Now — {formatETB(p.price)}
-                      </Button>
+                      <div className="mt-6 flex gap-2">
+                        <Button onClick={() => addToCart(p.id)} className="flex-1 rounded-full bg-leather py-3.5 text-cream transition hover:bg-leather-dark">
+                          <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
+                        </Button>
+                        <Button onClick={() => setOrderProduct(p)} variant="outline" className="rounded-full border-leather/50 px-4 py-3.5 text-leather transition hover:bg-leather/10">
+                          Order Now
+                        </Button>
+                      </div>
                     </div>
                   </article>
                 </Reveal>
@@ -897,12 +1034,14 @@ export default function Home() {
             </a>
           </div>
           <p className="text-sm text-cream/60">© 2027 Hope Leather. All rights reserved.</p>
+          <a href="/admin" className="text-xs text-cream/50 underline underline-offset-4 transition hover:text-sand">Admin Dashboard (Demo)</a>
           <p className="rounded-full border border-cream/25 px-4 py-1.5 text-[11px] font-semibold tracking-[0.22em] text-sand uppercase">
             Concept / Portfolio Showcase
           </p>
         </div>
       </footer>
 
+      <CartDrawer open={cartOpen} items={cart} onClose={() => setCartOpen(false)} onUpdateQty={updateQty} onRemove={removeItem} onPlaced={() => setCart([])} />
       <OrderDialog product={orderProduct} onClose={() => setOrderProduct(null)} />
     </div>
   );

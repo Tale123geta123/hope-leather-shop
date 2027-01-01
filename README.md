@@ -1,14 +1,18 @@
-# HOPE Leather
+# HOPE Leather — Shop, Cart & Admin Dashboard (Portfolio)
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+A leather-goods shop front built with **React, Vite, TypeScript and Tailwind CSS**. This is a portfolio / concept showcase ("Concept / Portfolio Showcase" in the footer).
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## Features
+- Product catalogue with prices in Ethiopian Birr (ETB) and full specs (size cm/inch, interior pockets, closure/strap, leather)
+- **Cart**: add to cart, quantity +/−, remove items, cart saved in `localStorage`
+- **Order / checkout**: name, phone/email, city, payment (Telebirr / bank transfer), order saved in `localStorage` and sent by email to the shop
+- **Admin Dashboard** (`/admin`): total orders, revenue (ETB), customers, items sold, sales-by-product chart, products table, orders table with status (New / Processing / Completed / Cancelled). Clearly-labelled demo data can be toggled off; real orders from the same browser appear automatically.
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+## Run locally
+```bash
+pnpm install
+pnpm dev:static   # http://localhost:3000
+pnpm build:static # static build in dist/public
+```
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
-
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+Built by **Talegeta Asfaw** — portfolio project.
